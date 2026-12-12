@@ -35,7 +35,7 @@
             ];
           };
 
-          vendorHash = "sha256-8sn4RdkBl3f9ogFNwIoBBCmDYz5BHnUI4BVqXhfse58=";
+          vendorHash = "sha256-ByKtoznB5EBfI8zjrlweXc6yEwWwrsWyA1Tlz0JTMxc=";
           subPackages = [ "cmd/mx2tg" ];
           tags = [ "goolm" ];
           env.CGO_ENABLED = 0;
