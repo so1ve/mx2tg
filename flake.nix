@@ -1,6 +1,13 @@
 {
   description = "Personal Matrix to Telegram Forum Topics bidirectional bridge";
 
+  nixConfig = {
+    extra-substituters = [ "https://cache.so1ve.dev" ];
+    extra-trusted-public-keys = [
+      "cache.so1ve.dev-1:SijyzF9iE/VZwMXgMpd/HrNX9iItDZ1tdiNdeGakQGY="
+    ];
+  };
+
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
   outputs =

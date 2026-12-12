@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  pull_request: {}
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go Test & Vet
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: CGO_ENABLED=0 go vet -tags goolm ./...
+      - run: CGO_ENABLED=0 go test -tags goolm -v ./...
+
+  nix-build:
+    name: Nix Build (${{ matrix.system }})
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runner: ubuntu-24.04
+          - system: aarch64-linux
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: accept-flake-config = true
+      - uses: so1ve/firn@v1
+        with:
+          server: https://cache.so1ve.dev
+      - run: >-
+          nix build
+          ".#packages.${{ matrix.system }}.default"
+          --print-build-logs
+          --print-out-paths >> "$FIRN_PATHS_FILE"
