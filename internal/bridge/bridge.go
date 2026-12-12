@@ -560,14 +560,47 @@ func (b *Bridge) handleTelegramMessage(ctx context.Context, msg *telegram.Messag
 		if fileName == "" {
 			fileName = path.Base(filePath)
 		}
+		caption := msg.Caption
+		if caption == "" && mediaSpec.stickerEmoji != "" {
+			caption = mediaSpec.stickerEmoji
+		}
+		msgType := mediaSpec.msgType
+		mimeType := mediaSpec.mimeType
+		width := mediaSpec.width
+		height := mediaSpec.height
+
+		if mediaSpec.convertWebMToGIF {
+			if conv, cerr := convertWebMStickerToGIF(ctx, data); cerr != nil {
+				b.log.Warn("convert webm sticker to gif failed, falling back to video", "err", cerr)
+			} else {
+				data = conv.data
+				msgType = "m.sticker"
+				mimeType = "image/gif"
+				fileName = "sticker.gif"
+				width = conv.width
+				height = conv.height
+			}
+		} else if mediaSpec.convertTGSToGIF {
+			if conv, cerr := convertTGSStickerToGIF(ctx, data); cerr != nil {
+				b.log.Warn("convert tgs sticker to gif failed, falling back to file", "err", cerr)
+			} else {
+				data = conv.data
+				msgType = "m.sticker"
+				mimeType = "image/gif"
+				fileName = "sticker.gif"
+				width = conv.width
+				height = conv.height
+			}
+		}
+
 		eventID, err = b.mx.SendMedia(ctx, binding.MatrixRoomID, matrix.OutgoingMedia{
-			MsgType:  mediaSpec.msgType,
+			MsgType:  msgType,
 			FileName: fileName,
-			MimeType: mediaSpec.mimeType,
-			Caption:  msg.Caption,
+			MimeType: mimeType,
+			Caption:  caption,
 			Data:     data,
-			Width:    mediaSpec.width,
-			Height:   mediaSpec.height,
+			Width:    width,
+			Height:   height,
 			Duration: mediaSpec.durationSec * 1000,
 			IsVoice:  mediaSpec.isVoice,
 		}, replyToEventID)
@@ -955,14 +988,17 @@ func (b *Bridge) handleTelegramCommand(ctx context.Context, msg *telegram.Messag
 }
 
 type tgMediaSpec struct {
-	fileID      string
-	fileName    string
-	mimeType    string
-	msgType     string
-	width       int
-	height      int
-	durationSec int
-	isVoice     bool
+	fileID           string
+	fileName         string
+	mimeType         string
+	msgType          string
+	stickerEmoji     string
+	width            int
+	height           int
+	durationSec      int
+	isVoice          bool
+	convertWebMToGIF bool
+	convertTGSToGIF  bool
 }
 
 func extractTelegramMedia(msg *telegram.Message) *tgMediaSpec {
@@ -978,26 +1014,27 @@ func extractTelegramMedia(msg *telegram.Message) *tgMediaSpec {
 		}
 	}
 	if msg.Sticker != nil {
-		mime := "image/webp"
-		ext := ".webp"
-		msgType := "m.sticker"
+		spec := &tgMediaSpec{
+			fileID:       msg.Sticker.FileID,
+			fileName:     "sticker.webp",
+			mimeType:     "image/webp",
+			msgType:      "m.sticker",
+			stickerEmoji: msg.Sticker.Emoji,
+			width:        msg.Sticker.Width,
+			height:       msg.Sticker.Height,
+		}
 		if msg.Sticker.IsVideo {
-			mime = "video/webm"
-			ext = ".webm"
-			msgType = "m.video"
+			spec.mimeType = "video/webm"
+			spec.fileName = "sticker.webm"
+			spec.msgType = "m.video"
+			spec.convertWebMToGIF = true
 		} else if msg.Sticker.IsAnimated {
-			mime = "application/x-tgsticker"
-			ext = ".tgs"
-			msgType = "m.file"
+			spec.mimeType = "application/x-tgsticker"
+			spec.fileName = "sticker.tgs"
+			spec.msgType = "m.file"
+			spec.convertTGSToGIF = true
 		}
-		return &tgMediaSpec{
-			fileID:   msg.Sticker.FileID,
-			fileName: "sticker" + ext,
-			mimeType: mime,
-			msgType:  msgType,
-			width:    msg.Sticker.Width,
-			height:   msg.Sticker.Height,
-		}
+		return spec
 	}
 	if msg.Video != nil {
 		mime := msg.Video.MimeType

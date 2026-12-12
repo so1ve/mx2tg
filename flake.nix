@@ -44,6 +44,17 @@
             "-w"
           ];
 
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postInstall = ''
+            wrapProgram "$out/bin/mx2tg" \
+              --prefix PATH : "${
+                pkgs.lib.makeBinPath [
+                  pkgs.ffmpeg-headless
+                  pkgs.lottieconverter
+                ]
+              }"
+          '';
+
           meta = {
             description = "Personal Matrix to Telegram Forum Topics bidirectional bridge";
             license = pkgs.lib.licenses.mit;
@@ -71,8 +82,10 @@
         {
           default = pkgs.mkShell {
             packages = [
+              pkgs.ffmpeg-headless
               pkgs.go
               pkgs.gopls
+              pkgs.lottieconverter
             ];
             env.CGO_ENABLED = 0;
           };

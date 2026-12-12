@@ -7,12 +7,14 @@
   };
 
   packages = with pkgs; [
+    ffmpeg-headless
     go
     delve
     gofumpt
     gopls
     gotools
     git
+    lottieconverter
     nixd
     nixfmt
     deadnix
