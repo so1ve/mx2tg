@@ -1,0 +1,12 @@
+.devenv/
+.direnv/
+.devenv.flake.nix
+devenv.local.nix
+/data/
+/mx2tg
+/result
+/result-*
+config.toml
+*.db
+*.db-shm
+*.db-wal

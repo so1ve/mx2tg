@@ -1,0 +1,43 @@
+# mx2tg configuration
+# Sensitive values can also be passed via environment variables:
+#   MX2TG_MATRIX_ACCESS_TOKEN
+#   MX2TG_MATRIX_DEVICE_ID
+#   MX2TG_MATRIX_RECOVERY_KEY
+#   MX2TG_MATRIX_PICKLE_KEY
+#   MX2TG_TELEGRAM_BOT_TOKEN
+
+data_dir = "./data"
+log_level = "info"
+
+[matrix]
+homeserver = "https://matrix.so1ve.dev"
+user_id = "@i:so1ve.dev"
+# Run `mx2tg login` (--sso, --password, or --token) to sign in and persist a device session,
+# or supply an existing access_token + device_id directly.
+access_token = ""
+device_id = ""
+device_name = "mx2tg"
+# Optional 32+ char key to encrypt local E2EE store. Auto-generated and persisted if empty.
+pickle_key = ""
+# Optional Matrix Secret Storage (SSSS) Recovery Key to cross-sign and verify this device.
+recovery_key = ""
+auto_accept_dm_invites = true
+encrypt_new_dms = true
+
+[telegram]
+bot_token = ""
+# Forum-enabled Telegram supergroup ID (typically negative, e.g. -1001234567890).
+supergroup_id = -1001234567890
+# Only this Telegram user ID may control the bridge and send messages to Matrix.
+allowed_user_id = 123456789
+# Optional custom Bot API base URL (default: https://api.telegram.org).
+api_base_url = "https://api.telegram.org"
+
+[bridge]
+auto_bridge_dms = true
+sync_edits = true
+sync_redactions = true
+sync_reactions = true
+sync_typing = true
+sync_read_receipts = true
+max_media_bytes = 52428800
